@@ -6,7 +6,8 @@ import crypto from 'node:crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.join(__dirname, 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL ? '/tmp/whereto-data' : path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 
@@ -228,18 +229,22 @@ app.post('/api/newsletter', async (req, res) => {
   }
 });
 
-app.use(express.static(DIST_DIR));
+if (!IS_VERCEL) {
+  app.use(express.static(DIST_DIR));
 
-app.get('*', async (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  try {
-    await fs.access(path.join(DIST_DIR, 'index.html'));
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
-  } catch {
-    res.status(404).send('Run npm run build or npm run dev to view the frontend.');
-  }
-});
+  app.get('*', async (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    try {
+      await fs.access(path.join(DIST_DIR, 'index.html'));
+      res.sendFile(path.join(DIST_DIR, 'index.html'));
+    } catch {
+      res.status(404).send('Run npm run build or npm run dev to view the frontend.');
+    }
+  });
 
-app.listen(PORT, () => {
-  console.log(`WHERETO API server listening on http://localhost:${PORT}`);
-});
+  app.listen(PORT, () => {
+    console.log(`WHERETO API server listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
